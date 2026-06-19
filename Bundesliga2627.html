@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Bundesliga 26/27 Tipp-Engine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111119;
+      color: #f5f5f5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    h1 {
+      text-align: center;
+      margin: 12px 0;
+    }
+    .nav {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .nav button {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #2a2a3a;
+      color: #f5f5f5;
+    }
+    .nav button.active {
+      background: linear-gradient(135deg, #ff4b4b, #ff8c42);
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    label {
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+    select, input[type="number"], input[type="range"] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    select, input[type="number"] {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #1b1b25;
+      color: #f5f5f5;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .col-3 {
+      flex: 1 1 30%;
+      min-width: 140px;
+    }
+    .col-2 {
+      flex: 1 1 48%;
+      min-width: 160px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff4b4b, #ff8c42);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+    .factor-row {
+      margin-bottom: 8px;
+    }
+    .factor-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+    }
+    .factor-value {
+      color: #ffcc66;
+      margin-left: 8px;
+    }
+    input[type="range"] {
+      margin-top: 2px;
+    }
+    .match-card {
+      border-left: 3px solid #ff4b4b;
+      margin-bottom: 12px;
+      padding-left: 10px;
+    }
+    .match-header {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .result-box {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      color: #ffcc66;
+    }
+    .small {
+      font-size: 0.8rem;
+      color: #bbbbbb;
+    }
+    @media (max-width: 700px) {
+      .col-3, .col-2 {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Bundesliga 26/27 Tipp-Engine</h1>
+
+  <div class="nav">
+    <button id="navStart" class="active" onclick="showPage('start')">Start</button>
+    <button id="navPlan" onclick="showPage('plan')">Spielplan erfassen</button>
+    <button id="navAnalyse" onclick="showPage('analyse')">Spieltag analysieren</button>
+  </div>
+
+  <!-- Seite: Start -->
+  <div id="pageStart">
+    <div class="card">
+      <h2>Willkommen</h2>
+      <p>Diese Web-App basiert auf der Bundesliga-Saison <b>2026/27</b> und nutzt:</p>
+      <ul>
+        <li>die 18 qualifizierten Teams</li>
+        <li>einen editierbaren Spielplan (34 Spieltage, 9 Spiele)</li>
+        <li>automatische Berechnung der Form aus den bisherigen Ergebnissen</li>
+        <li>einen Ergebnis-Tipp pro Spiel (z.B. <b>4:1</b>)</li>
+      </ul>
+      <p>Empfohlene Reihenfolge:</p>
+      <ol>
+        <li>Unter <b>„Spielplan erfassen“</b> die Paarungen und Ergebnisse eintragen.</li>
+        <li>Unter <b>„Spieltag analysieren“</b> einen Spieltag auswählen und Tipps berechnen.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Seite: Spielplan erfassen -->
+  <div id="pagePlan" style="display:none;">
+    <div class="card">
+      <h2>Spielplan 26/27 erfassen</h2>
+      <label for="planMatchday">Spieltag auswählen (1–34)</label>
+      <select id="planMatchday" onchange="renderPlanTable()"></select>
+      <p class="small">Hinweis: Ergebnisse werden für die Formberechnung der folgenden Spieltage genutzt.</p>
+    </div>
+
+    <div class="card" id="planTable"></div>
+
+    <div class="card">
+      <button class="btn-primary" onclick="savePlan()">Spieltag speichern</button>
+      <p class="small" id="planStatus"></p>
+    </div>
+  </div>
+
+  <!-- Seite: Spieltag analysieren -->
+  <div id="pageAnalyse" style="display:none;">
+    <div class="card">
+      <h2>Spieltag analysieren</h2>
+      <label for="analyseMatchday">Spieltag auswählen</label>
+      <select id="analyseMatchday" onchange="renderAnalyse()"></select>
+      <p class="small">Die Faktoren werden automatisch aus den Ergebnissen der vorherigen Spieltage berechnet. Du kannst sie mit den Slidern feinjustieren.</p>
+    </div>
+
+    <div id="analyseContent"></div>
+  </div>
+</div>
+
+<script>
+// --- TEAMS SAISON 26/27 ---
+const teams = [
+  "FC Bayern München",
+  "Borussia Dortmund",
+  "RB Leipzig",
+  "VfB Stuttgart",
+  "TSG 1899 Hoffenheim",
+  "Bayer 04 Leverkusen",
+  "SC Freiburg",
+  "Eintracht Frankfurt",
+  "FC Augsburg",
+  "1. FSV Mainz 05",
+  "1. FC Union Berlin",
+  "Borussia Mönchengladbach",
+  "Hamburger SV",
+  "1. FC Köln",
+  "SV Werder Bremen",
+  "FC Schalke 04",
+  "SV Elversberg",
+  "SC Paderborn 07"
+];
+
+// Basiswerte pro Team (Kader, Wirtschaft, Transfers, Mental, Trainer) – grobe Einschätzung
+const baseRatings = {
+  "FC Bayern München":        {squad:95, economy:95, transfers:85, mental:90, coach:85},
+  "Borussia Dortmund":        {squad:88, economy:85, transfers:80, mental:85, coach:80},
+  "RB Leipzig":               {squad:86, economy:80, transfers:82, mental:78, coach:78},
+  "VfB Stuttgart":            {squad:82, economy:70, transfers:75, mental:80, coach:80},
+  "TSG 1899 Hoffenheim":      {squad:78, economy:70, transfers:70, mental:70, coach:70},
+  "Bayer 04 Leverkusen":      {squad:90, economy:80, transfers:85, mental:82, coach:85},
+  "SC Freiburg":              {squad:78, economy:65, transfers:75, mental:88, coach:90},
+  "Eintracht Frankfurt":      {squad:80, economy:75, transfers:78, mental:78, coach:78},
+  "FC Augsburg":              {squad:72, economy:60, transfers:65, mental:70, coach:70},
+  "1. FSV Mainz 05":          {squad:72, economy:60, transfers:65, mental:70, coach:70},
+  "1. FC Union Berlin":       {squad:76, economy:65, transfers:70, mental:82, coach:80},
+  "Borussia Mönchengladbach": {squad:78, economy:70, transfers:70, mental:72, coach:70},
+  "Hamburger SV":             {squad:74, economy:65, transfers:68, mental:72, coach:70},
+  "1. FC Köln":               {squad:70, economy:60, transfers:62, mental:70, coach:68},
+  "SV Werder Bremen":         {squad:72, economy:60, transfers:65, mental:72, coach:70},
+  "FC Schalke 04":            {squad:74, economy:65, transfers:68, mental:70, coach:68},
+  "SV Elversberg":            {squad:60, economy:50, transfers:55, mental:65, coach:65},
+  "SC Paderborn 07":          {squad:66, economy:55, transfers:60, mental:68, coach:68}
+};
+
+// Gewichte der Faktoren
+const weights = {
+  form: 0.22,
+  squad: 0.18,
+  homeAdv: 0.14,
+  injuries: 0.15,
+  economy: 0.08,
+  transfers: 0.08,
+  mental: 0.08,
+  coach: 0.07
+};
+
+// Spielplan-Struktur: 34 Spieltage, je 9 Spiele
+// Wir speichern im LocalStorage als Array: [ {matchday:1, matches:[{home,away,gh,ga}, ...]}, ... ]
+const STORAGE_KEY = "bundesliga2627_schedule";
+
+function loadSchedule() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    // leere Struktur
+    const schedule = [];
+    for (let md = 1; md <= 34; md++) {
+      schedule.push({matchday: md, matches: []});
+    }
+    return schedule;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+function saveSchedule(schedule) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(schedule));
+}
+
+// Navigation
+function showPage(page) {
+  document.getElementById("pageStart").style.display   = (page === "start")   ? "block" : "none";
+  document.getElementById("pagePlan").style.display    = (page === "plan")    ? "block" : "none";
+  document.getElementById("pageAnalyse").style.display = (page === "analyse") ? "block" : "none";
+
+  document.getElementById("navStart").classList.toggle("active", page === "start");
+  document.getElementById("navPlan").classList.toggle("active", page === "plan");
+  document.getElementById("navAnalyse").classList.toggle("active", page === "analyse");
+}
+
+// Initial Dropdowns
+function initMatchdaySelects() {
